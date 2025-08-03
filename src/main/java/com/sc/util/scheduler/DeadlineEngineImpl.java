@@ -11,9 +11,9 @@ public class DeadlineEngineImpl implements DeadlineEngine {
 
     @Override
     public long schedule(long deadlineMs) {
-       long processId = currentID.incrementAndGet();
-       deadlines.put(processId, deadlineMs);
-       return processId;
+        long processId = currentID.incrementAndGet();
+        deadlines.put(processId, deadlineMs);
+        return processId;
     }
 
     @Override
@@ -24,13 +24,18 @@ public class DeadlineEngineImpl implements DeadlineEngine {
 
     @Override
     public int poll(long nowMs, Consumer<Long> handler, int maxPoll) {
-       int noProcess = 0;
-       while (noProcess >= maxPoll || deadlines.isEmpty()) {
-           Map.Entry<Long, Long> deadlineEntry = deadlines.pollFirstEntry();
-           handler.accept(deadlineEntry.getValue());
-           noProcess++;
-       }
-       return noProcess;
+        int noProcess = 0;
+        for (Map.Entry<Long, Long> entry : deadlines.entrySet()) {
+            Long value = entry.getValue();
+            if (noProcess < maxPoll && value <= nowMs) {
+                handler.accept(value);
+                deadlines.remove(entry.getKey());
+                noProcess++;
+            } else {
+                break;
+            }
+        }
+        return noProcess;
     }
 
     @Override
